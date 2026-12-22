@@ -1,0 +1,17 @@
+[package]
+name = "async"
+version = "0.1.2"
+description = "An asynchronous runtime with network I/O"
+license = "MIT"
+repository = "https://github.com/supax0/async"
+
+[package.names]
+ar = "غير_متزامن"
+
+[dependencies]
+
+[dev-dependencies]
+cancellation = "0.1.2"
+
+[lib]
+path = "src/async.sn"

@@ -1,0 +1,4 @@
+// The root file of the async package: the Arabic spellings of its modules.
+
+module net { ar: شبكة };
+module runtime { ar: وقت_التشغيل };
