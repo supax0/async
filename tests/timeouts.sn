@@ -1,0 +1,86 @@
+// Reads and writes with a time limit over loopback TCP: ETIMEDOUT (-110)
+// comes after the limit and not before, and what arrives within the limit
+// is delivered.
+import std.debug.assert;
+import std.net.socket_address;
+import std.net.socket_names;
+import std.net.tcp;
+import std.process.panic;
+import std.time.time;
+import async.net;
+import async.runtime;
+
+def now(): int {
+    match monotonic_time_ns() with | result.ok(at) -> { return at; } | result.err(_) -> { panic("no clock"); };
+}
+
+def zeros(count: uint): vector u8 {
+    let out: mutable vector u8 = [];
+    for _ in 0..(count as int) { append(out, 0); };
+    return out;
+}
+
+def linked(): (tcp_stream, tcp_stream) {
+    let free: socket_addr;
+    match parse_socket_addr(&"127.0.0.1:0") with | result.ok(found) -> { free := found; } | result.err(_) -> { panic("the address was refused"); };
+    match tcp_listen_async(&free, 4) with
+    | result.err(_) -> { panic("no listener"); }
+    | result.ok(listener) -> {
+        let bound: socket_addr;
+        match tcp_listener_local_addr(&listener) with | result.ok(found) -> { bound := found; } | result.err(_) -> { panic("no address"); };
+        match tcp_connect(&bound) with
+        | result.err(_) -> { panic("no connection"); }
+        | result.ok(client) -> {
+            match tcp_make_async(&client) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+            match tcp_accept_async(&listener) with
+            | result.err(_) -> { panic("nothing was accepted"); }
+            | result.ok(server) -> {
+                match tcp_listener_close_async(listener) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+                return (client, server);
+            };
+        };
+    };
+}
+
+def silent_peer(): bool {
+    let (client, server): (tcp_stream, tcp_stream) = linked();
+    let buffer: mutable vector u8 = zeros(8);
+    let begin: int = now();
+    match tcp_read_async_timeout(&client, &mutable buffer, 0, 8, 30000000) with | result.err(error) -> { assert(error == -110); } | result.ok(_) -> { assert(false); };
+    assert(now() - begin >= 30000000);
+    // The connection is still whole.
+    match tcp_write_async(&server, &[5, 6, 7], 1, 2) with | result.ok(sent) -> { assert(sent == 2); } | result.err(_) -> { assert(false); };
+    match tcp_read_async_timeout(&client, &mutable buffer, 0, 8, 5000000000) with | result.ok(got) -> { assert(got == 2 && buffer[0] == 6 && buffer[1] == 7); } | result.err(_) -> { assert(false); };
+    match tcp_write_async_timeout(&client, &[9], 0, 1, 5000000000) with | result.ok(sent) -> { assert(sent == 1); } | result.err(_) -> { assert(false); };
+    match tcp_read_async(&server, &mutable buffer, 0, 8) with | result.ok(got) -> { assert(got == 1 && buffer[0] == 9); } | result.err(_) -> { assert(false); };
+    // The end of the stream is 0 bytes, not a timeout.
+    match tcp_close_async(server) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+    match tcp_read_async_timeout(&client, &mutable buffer, 0, 8, 5000000000) with | result.ok(got) -> { assert(got == 0); } | result.err(_) -> { assert(false); };
+    match tcp_close_async(client) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+    return true;
+}
+
+def peer_that_never_reads(): bool {
+    let (client, server): (tcp_stream, tcp_stream) = linked();
+    // More than the buffers of both sockets hold.
+    let large: vector u8 = zeros(33554432);
+    match tcp_write_all_async_timeout(&client, &large, 50000000) with | result.err(error) -> { assert(error == -110); } | result.ok(_) -> { assert(false); };
+    match tcp_close_async(client) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+    match tcp_close_async(server) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+    return true;
+}
+
+@@test
+def a_read_ends_with_its_limit(): unit {
+    match block_on(silent_peer) with | option.some(done) -> { assert(done); } | option.none -> { assert(false); };
+}
+
+@@test
+def a_write_ends_with_its_limit(): unit {
+    match block_on(peer_that_never_reads) with | option.some(done) -> { assert(done); } | option.none -> { assert(false); };
+}
+
+@@test
+def the_limits_hold_outside_tasks(): unit {
+    assert(silent_peer());
+}

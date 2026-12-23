@@ -5,7 +5,6 @@ import async.runtime;
 import async.net;
 import std.net.socket_address;
 
-
 def connect_probe(): int {
     let text: string = "127.0.0.1:1";
     match parse_socket_addr(&text) with

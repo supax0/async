@@ -1,0 +1,104 @@
+# Format, check, examples and tests of the package on every host a SultanC
+# toolchain is published for. A warning fails the run, and so does a file of
+# tests/ in which no test ran.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The SultanC release that builds and tests the package: the only setting to
+  # change when a new one is published.
+  SULTANC_VERSION: "0.1.2"
+  SUPAX_LANG: en
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, target: x86_64-linux, archive: tar.gz }
+          - { runner: ubuntu-24.04-arm, target: aarch64-linux-gnu, archive: tar.gz }
+          - { runner: macos-15, target: arm64-darwin, archive: tar.gz }
+          - { runner: macos-15-intel, target: x86_64-darwin, archive: tar.gz }
+          - { runner: windows-2025, target: x86_64-windows-msvc, archive: zip }
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install SultanC and Supax
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          name="sultanc-$SULTANC_VERSION-$TARGET"
+          url="https://github.com/sultan-language/sultanc/releases/download/$SULTANC_VERSION"
+          mkdir "$RUNNER_TEMP/toolchain"
+          cd "$RUNNER_TEMP/toolchain"
+          for file in "$name.$ARCHIVE" SHA256SUMS.txt; do
+            curl --proto '=https' --fail --silent --show-error --location --retry 3 --remote-name "$url/$file"
+          done
+          if command -v sha256sum > /dev/null; then sum=(sha256sum); else sum=(shasum -a 256); fi
+          "${sum[@]}" --check --ignore-missing SHA256SUMS.txt
+          if [ "$ARCHIVE" = zip ]; then 7z x -bd "$name.zip"; else tar -xzf "$name.tar.gz"; fi
+          echo "$PWD/$name/bin" >> "$GITHUB_PATH"
+
+      - name: Versions
+        run: |
+          sultanc --version
+          supax --version
+
+      - name: Format
+        run: supax fmt --check
+
+      - name: Check
+        run: supax check 2>&1 | tee -a "$RUNNER_TEMP/supax.log"
+
+      - name: Examples
+        if: hashFiles('examples/*.sn') != ''
+        run: supax build --examples 2>&1 | tee -a "$RUNNER_TEMP/supax.log"
+
+      - name: Tests
+        run: |
+          supax test --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/test.log"
+          cat "$RUNNER_TEMP/test.log" >> "$RUNNER_TEMP/supax.log"
+          awk '
+            / Running / { file = / Running test / ? $NF : "" }
+            /^test result: / {
+              passed += $5
+              if (file != "" && $5 + 0 == 0) { print "::error::no test ran in " file; bad = 1 }
+            }
+            END {
+              print passed + 0 " tests passed"
+              if (passed == 0) { print "::error::no test ran"; bad = 1 }
+              exit bad
+            }' "$RUNNER_TEMP/test.log"
+
+      - name: No warnings
+        run: |
+          if grep -n '^warning' "$RUNNER_TEMP/supax.log"; then
+            echo "::error::the package, its examples or its tests build with warnings"
+            exit 1
+          fi

@@ -1,13 +1,10 @@
-// اختبار: تشغيل
-// أهداف: arm64-darwin,x86_64-linux
-// خروج: 0
-// نظير: tests/ar/async_tasks.sn
 // async on one thread: three tasks that each sleep 40 ms finish
 // together (well under the 120 ms one after another would take) and await
 // hands back each result once; a task awaiting another suspends only
 // itself; yield lets a ready task run first; and two tasks talk over
 // loopback TCP with async accept, read and write, the server task waiting
 // in the poller until the client task (which starts later) connects.
+import std.debug.assert;
 import async.runtime;
 import async.net;
 import std.net.socket_address;
@@ -78,8 +75,8 @@ def serve_once(): int {
         | result.err(_) -> { rest := 0; }
         | result.ok(k) -> { rest := k; };
     }
-    let c1: result int, int = tcp_close_async(stream);
-    let c2: result int, int = tcp_listener_close_async(listener);
+    match tcp_close_async(stream) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+    match tcp_listener_close_async(listener) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
     return 0;
 }
 
@@ -108,12 +105,13 @@ def client_once(): int {
         };
     }
     if (buffer[0] != 2 || buffer[1] != 3 || buffer[2] != 4) { return 15; };
-    let c: result int, int = tcp_close_async(stream);
+    match tcp_close_async(stream) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
     return 0;
 }
 
-def main(): int {
-    if (!tasks_supported()) { return 1; };
+@@test
+def sleeping_tasks_finish_together(): unit {
+    assert(tasks_supported());
 
     let start: int = now();
     let a: mutable task<int> = spawn_task(fn(): int -> sleeper(40000000, 1));
@@ -122,43 +120,51 @@ def main(): int {
     let sum: mutable int = 0;
     match await_task(&mutable a) with
     | option.some(v) -> { sum := sum + v; }
-    | option.none -> { return 2; };
+    | option.none -> { assert(false); };
     match await_task(&mutable b) with
     | option.some(v) -> { sum := sum + v; }
-    | option.none -> { return 3; };
+    | option.none -> { assert(false); };
     match await_task(&mutable c) with
     | option.some(v) -> { sum := sum + v; }
-    | option.none -> { return 4; };
-    if (sum != 6) { return 5; };
-    if (now() - start >= 100000000) { return 6; };
+    | option.none -> { assert(false); };
+    assert(sum == 6);
+    assert(now() - start < 100000000);
     // A second await has nothing left.
     match await_task(&mutable a) with
-    | option.some(_) -> { return 7; }
+    | option.some(_) -> { assert(false); }
     | option.none -> { };
-    if (!task_finished(&a)) { return 8; };
+    assert(task_finished(&a));
+}
 
+@@test
+def a_task_awaits_another_task(): unit {
     // A task awaiting another task.
     match block_on(fn(): int -> twice_of_sleeper()) with
-    | option.some(v) -> { if (v != 42) { return 9; }; }
-    | option.none -> { return 10; };
+    | option.some(v) -> { assert(v == 42); }
+    | option.none -> { assert(false); };
+}
 
+@@test
+def yield_lets_a_ready_task_run_first(): unit {
     // Yield: the spawned task runs before the caller goes on.
     let d: mutable task<int> = spawn_task(fn(): int -> 5);
-    if (task_finished(&d)) { return 20; };
+    assert(!task_finished(&d));
     yield_task();
-    if (!task_finished(&d)) { return 21; };
+    assert(task_finished(&d));
     match await_task(&mutable d) with
-    | option.some(v) -> { if (v != 5) { return 22; }; }
-    | option.none -> { return 23; };
+    | option.some(v) -> { assert(v == 5); }
+    | option.none -> { assert(false); };
+}
 
+@@test
+def two_tasks_talk_over_tcp(): unit {
     // Async TCP between two tasks.
     let server: mutable task<int> = spawn_task(fn(): int -> serve_once());
     let client: mutable task<int> = spawn_task(fn(): int -> client_once());
     match await_task(&mutable client) with
-    | option.some(v) -> { if (v != 0) { return 30 + v; }; }
-    | option.none -> { return 30; };
+    | option.some(v) -> { assert(v == 0); }
+    | option.none -> { assert(false); };
     match await_task(&mutable server) with
-    | option.some(v) -> { if (v != 0) { return 50 + v; }; }
-    | option.none -> { return 50; };
-    return 0;
+    | option.some(v) -> { assert(v == 0); }
+    | option.none -> { assert(false); };
 }

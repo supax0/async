@@ -10,8 +10,8 @@ def main(): int {
     let job: mutable task<int> = spawn_task(fn(): int -> do_job(5));
     match await_task(&mutable job) with
     | option.some(n) -> { match validated(n) with
-      | result.ok(v) -> { println(int_to_text(v)); }
-      | result.err(_) -> { return 2; }; }
+        | result.ok(v) -> { println(int_to_text(v)); }
+        | result.err(_) -> { return 2; }; }
     | option.none -> { return 1; };
     return 0;
 }
