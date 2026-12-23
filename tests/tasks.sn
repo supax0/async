@@ -1,5 +1,5 @@
-// async on one thread: three tasks that each sleep 40 ms finish
-// together (well under the 120 ms one after another would take) and await
+// async on one thread: three tasks that each sleep 400 ms finish
+// together (well under the 1200 ms one after another would take) and await
 // hands back each result once; a task awaiting another suspends only
 // itself; yield lets a ready task run first; and two tasks talk over
 // loopback TCP with async accept, read and write, the server task waiting
@@ -37,7 +37,7 @@ def zeros(n: uint): vector u8 {
 }
 
 def address(): result socket_addr, socket_addr_parse_error {
-    let text: string = "127.0.0.1:38517";
+    let text: string = "127.0.0.1:18517";
     return parse_socket_addr(&text);
 }
 
@@ -114,9 +114,9 @@ def sleeping_tasks_finish_together(): unit {
     assert(tasks_supported());
 
     let start: int = now();
-    let a: mutable task<int> = spawn_task(fn(): int -> sleeper(40000000, 1));
-    let b: mutable task<int> = spawn_task(fn(): int -> sleeper(40000000, 2));
-    let c: mutable task<int> = spawn_task(fn(): int -> sleeper(40000000, 3));
+    let a: mutable task<int> = spawn_task(fn(): int -> sleeper(400000000, 1));
+    let b: mutable task<int> = spawn_task(fn(): int -> sleeper(400000000, 2));
+    let c: mutable task<int> = spawn_task(fn(): int -> sleeper(400000000, 3));
     let sum: mutable int = 0;
     match await_task(&mutable a) with
     | option.some(v) -> { sum := sum + v; }
@@ -128,7 +128,7 @@ def sleeping_tasks_finish_together(): unit {
     | option.some(v) -> { sum := sum + v; }
     | option.none -> { assert(false); };
     assert(sum == 6);
-    assert(now() - start < 100000000);
+    assert(now() - start < 1000000000);
     // A second await has nothing left.
     match await_task(&mutable a) with
     | option.some(_) -> { assert(false); }

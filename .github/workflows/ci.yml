@@ -60,10 +60,11 @@ jobs:
           for file in "$name.$ARCHIVE" SHA256SUMS.txt; do
             curl --proto '=https' --fail --silent --show-error --location --retry 3 --remote-name "$url/$file"
           done
-          if command -v sha256sum > /dev/null; then sum=(sha256sum); else sum=(shasum -a 256); fi
+          if [ "$RUNNER_OS" = macOS ]; then sum=(shasum -a 256); else sum=(sha256sum); fi
           "${sum[@]}" --check --ignore-missing SHA256SUMS.txt
           if [ "$ARCHIVE" = zip ]; then 7z x -bd "$name.zip"; else tar -xzf "$name.tar.gz"; fi
-          echo "$PWD/$name/bin" >> "$GITHUB_PATH"
+          # Not $PWD: on Windows bash writes it as /d/..., which only bash can read.
+          echo "$RUNNER_TEMP/toolchain/$name/bin" >> "$GITHUB_PATH"
 
       - name: Versions
         run: |
