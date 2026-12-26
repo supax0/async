@@ -1,7 +1,7 @@
 // Collecting errors from asynchronous tasks: each task returns a result, and the program adds
 // up the successes and counts the failures.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import async.runtime;
 
 def run_request(id: int): result int, int {

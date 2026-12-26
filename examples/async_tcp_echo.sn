@@ -1,9 +1,10 @@
 // An asynchronous TCP echo on 127.0.0.1: a server task and a client task in one program
 // exchange three bytes.
-import std.io.println;
+import std.io.stdio.println;
 import async.runtime;
 import async.net;
-import std.net.socket_address;
+import std.net.socket_addr;
+import std.net.parser;
 import std.net.tcp;
 
 def socket_address(): result socket_addr, socket_addr_parse_error {

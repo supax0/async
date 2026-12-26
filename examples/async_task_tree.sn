@@ -1,6 +1,6 @@
 // A tree of tasks: a branch task starts a leaf task, awaits it and builds on its result.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import async.runtime;
 
 def leaf(n: int): int {

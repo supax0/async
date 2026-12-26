@@ -1,7 +1,7 @@
 // Retrying with exponential backoff inside a task: an operation that fails twice is retried,
 // and the wait doubles after each failure.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import async.runtime;
 
 def sometimes_fails(attempt: int): result int, int {

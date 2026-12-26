@@ -41,6 +41,10 @@ supax add async
 - Task switching works on x86-64 and ARM64 under Linux, FreeBSD and macOS. Elsewhere, including Windows and the interpreter, each task runs to completion when it starts; the program can ask which applies.
 - Tasks share one thread, so a long computation should yield from time to time.
 
+## Dependencies
+
+Installed automatically: [poll](https://github.com/supax0/poll)
+
 ## License
 
 [MIT](../../LICENSE)

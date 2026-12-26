@@ -1,7 +1,7 @@
 // Graceful shutdown with a cancel token: a worker task loops until the main task cancels
 // it, then reports how many rounds it ran.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import async.runtime;
 import cancellation.cancel;
 

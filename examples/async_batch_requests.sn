@@ -1,7 +1,7 @@
 // A batch of asynchronous requests: start three tasks at once, then await each one and add
 // up their results.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import async.runtime;
 
 def request(id: int): int {

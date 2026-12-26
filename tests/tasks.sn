@@ -4,12 +4,13 @@
 // itself; yield lets a ready task run first; and two tasks talk over
 // loopback TCP with async accept, read and write, the server task waiting
 // in the poller until the client task (which starts later) connects.
-import std.debug.assert;
+import std.panicking;
 import async.runtime;
 import async.net;
-import std.net.socket_address;
+import std.net.socket_addr;
+import std.net.parser;
 import std.net.tcp;
-import std.time.time;
+import std.time;
 
 def now(): int {
     match monotonic_time_ns() with

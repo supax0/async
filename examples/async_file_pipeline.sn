@@ -1,12 +1,12 @@
 // A file pipeline with tasks: write a file, count its lines in an asynchronous task, then
 // delete the file.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import async.runtime;
 import std.fs.write_file;
 import std.fs.read_file;
 import std.fs.mutation;
-import std.text.transform;
+import std.str.transform;
 
 def read_and_count(): int {
     yield_task();

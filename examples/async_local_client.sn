@@ -1,9 +1,9 @@
 // A local loopback TCP connection probe executed inside an async task.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import async.runtime;
 import async.net;
-import std.net.socket_address;
+import std.net.parser;
 
 def connect_probe(): int {
     let text: string = "127.0.0.1:1";

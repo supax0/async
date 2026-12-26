@@ -1,6 +1,6 @@
 // Transforming a stream of values in a task: double each value and yield after each one.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import async.runtime;
 
 def transform(values: vector int): vector int {

@@ -9,6 +9,7 @@ repository = "https://github.com/supax0/async"
 ar = "غير_متزامن"
 
 [dependencies]
+poll = "0.1.2"
 
 [dev-dependencies]
 cancellation = "0.1.2"

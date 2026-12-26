@@ -1,12 +1,12 @@
 // Reads and writes with a time limit over loopback TCP: ETIMEDOUT (-110)
 // comes after the limit and not before, and what arrives within the limit
 // is delivered.
-import std.debug.assert;
-import std.net.socket_address;
+import std.panicking;
+import std.net.socket_addr;
+import std.net.parser;
 import std.net.socket_names;
 import std.net.tcp;
-import std.process.panic;
-import std.time.time;
+import std.time;
 import async.net;
 import async.runtime;
 

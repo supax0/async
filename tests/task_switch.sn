@@ -3,9 +3,9 @@
 // finishes, a task awaiting another suspends only itself, and three
 // sleeping tasks wait in the poller together. The order the tasks finished
 // is recorded through a shared counter.
-import std.debug.assert;
+import std.panicking;
 import async.runtime;
-import std.sync.arc;
+import std.sync;
 import std.sync.atomic;
 
 struct order { next: atomic_u64, finished: vector atomic_u64 }

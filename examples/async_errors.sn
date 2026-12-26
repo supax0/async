@@ -1,6 +1,6 @@
 // Cooperative task scheduler: async_errors.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import async.runtime;
 
 def do_job(n: int): int { yield_task(); return n * 2; }
